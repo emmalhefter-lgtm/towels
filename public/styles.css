@@ -298,3 +298,11 @@ ol.steps b { color: var(--text); }
 .scan-actions { display: flex; gap: 10px; margin-top: 10px; }
 .scan-actions button { flex: 1; padding: 13px 14px; }
 .scan-torch.on { background: var(--warn); color: #2b2100; border-color: var(--warn); }
+
+/* ------------------------------------------------------- evidence sheets */
+
+.sheet-tile { cursor: default; border-style: solid; border-color: var(--line); }
+.sheet-tile.ready { border-color: var(--good); }
+.sheet-tile img { object-fit: contain; background: #05070a; }
+.sheet-tile .overlay { justify-content: center; }
+.sheet-tile .overlay button { flex: 1; }

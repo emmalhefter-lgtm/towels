@@ -56,7 +56,7 @@
       <p class="hint">Tap a tile to shoot it. Uploads straight to the office computer &mdash; no emailing yourself.</p>
       <div class="shots" id="shots"></div>
       <div class="row end" style="margin-top:12px">
-        <button id="zipBtn" class="small">&darr; Download all photos (.zip)</button>
+        <button id="zipBtn" class="ghost small">&darr; All 3 raw photos (.zip, for your records)</button>
       </div>
     </div>
 
@@ -102,10 +102,19 @@
         <div class="label">Pick this in the SAFE-T dropdown</div>
         <div class="value" id="safetPick">&mdash;</div>
       </div>
-      <ol class="steps">
+
+      <p class="hint" style="margin-top:2px">Amazon only takes <b>2 files</b>. This packs your 3 photos into 2 labeled
+        sheets &mdash; nothing gets left out, it's just combined.</p>
+      <div class="row" style="margin-bottom:12px">
+        <button id="buildSheets" class="primary small">Build the 2 upload files</button>
+        <span class="saved" id="sheetsFlag"></span>
+      </div>
+      <div class="shots" id="sheetPreview"></div>
+
+      <ol class="steps" style="margin-top:14px">
         <li>Enter <b>Order ID</b>, hit <b>Check Eligibility</b>, then <b>Next</b>.</li>
         <li>Tick the item, choose the reason above, hit <b>Next</b>.</li>
-        <li>Upload the photos (max 2 files &mdash; use the box shot and the item shot).</li>
+        <li>Upload the 2 sheet files above (drag both in, or download and re-upload).</li>
         <li>Paste the statement below into the comment box and submit.</li>
       </ol>
       <div class="row" style="margin:14px 0 10px">
@@ -147,6 +156,7 @@
 <script src="/vendor/zxing.js"></script>
 <script src="/scan.js"></script>
 <script src="/narrative.js"></script>
+<script src="/pack.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

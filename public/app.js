@@ -154,6 +154,7 @@ function openClaim(id) {
   fillForm(claim);
   renderShots();
   renderSafetPick();
+  clearSheetPreview();
 }
 
 function fillForm(claim) {
@@ -300,6 +301,7 @@ function uploadPhoto(file, kind, tile) {
     Object.assign(state.current, res.claim);
     renderShots();
     refreshNarrative(false);
+    clearSheetPreview();
     toast('Photo saved to the office computer');
   }).catch(function (err) {
     busy.remove();
@@ -313,8 +315,63 @@ function deletePhoto(photoId) {
       Object.assign(state.current, res.claim);
       renderShots();
       refreshNarrative(false);
+      clearSheetPreview();
     })
     .catch(function (err) { toast(err.message, true); });
+}
+
+/* ------------------------------------------------------- evidence sheets */
+
+// Amazon's SAFE-T upload caps out at 2 files, so the 3 shots get composited
+// into 2 labeled sheets client-side (Pack.build) rather than making the
+// person pick which photo to leave out.
+var sheetFiles = [];
+
+function clearSheetPreview() {
+  sheetFiles = [];
+  $('#sheetPreview').innerHTML = '';
+  $('#sheetsFlag').textContent = '';
+}
+
+function buildSheets() {
+  var claim = state.current;
+  if (!claim.photos.length) return toast('No photos on this claim yet', true);
+
+  $('#sheetsFlag').textContent = 'building…';
+  $('#buildSheets').disabled = true;
+
+  Pack.build(claim).then(function (files) {
+    sheetFiles = files;
+    renderSheetPreview();
+    $('#sheetsFlag').textContent = files.length + ' file' + (files.length > 1 ? 's' : '') + ' ready';
+    toast('Evidence sheets ready — drag both into the SAFE-T upload box');
+  }).catch(function (err) {
+    $('#sheetsFlag').textContent = '';
+    toast(err.message, true);
+  }).then(function () {
+    $('#buildSheets').disabled = false;
+  });
+}
+
+function renderSheetPreview() {
+  var wrap = $('#sheetPreview');
+  wrap.innerHTML = '';
+  sheetFiles.forEach(function (file, i) {
+    var tile = el('div', 'shot sheet-tile ready');
+    var img = document.createElement('img');
+    img.src = file.url;
+    img.alt = file.title;
+    tile.appendChild(img);
+
+    var overlay = el('div', 'overlay');
+    overlay.appendChild(el('span', null, 'File ' + (i + 1) + ' · ' + file.title + ' (' + file.count + ' photo' + (file.count > 1 ? 's' : '') + ')'));
+    var dl = el('button', 'small primary', '↓ Save');
+    dl.addEventListener('click', function () { Pack.download(file); });
+    overlay.appendChild(dl);
+    tile.appendChild(overlay);
+
+    wrap.appendChild(tile);
+  });
 }
 
 /* ------------------------------------------------------------ clipboard */
@@ -459,6 +516,8 @@ function bindEvents() {
     if (!state.current.photos.length) return toast('No photos on this claim yet', true);
     window.location.href = '/api/claims/' + state.current.id + '/zip';
   });
+
+  $('#buildSheets').addEventListener('click', buildSheets);
 
   $('#deleteBtn').addEventListener('click', function () {
     if (!confirm('Delete this claim and its photos for good?')) return;
