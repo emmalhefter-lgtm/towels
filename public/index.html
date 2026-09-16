@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Returns Desk &middot; SAFE-T claims</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🧺</text></svg>">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="top">
+  <button id="backBtn" class="ghost small hidden">&larr; All claims</button>
+  <div>
+    <h1>Returns Desk</h1>
+    <div class="sub" id="topSub">SAFE-T claims for TowelsOutlet</div>
+  </div>
+  <div class="spacer"></div>
+  <button id="newBtn" class="primary small">+ New return</button>
+</header>
+
+<main>
+  <div id="offline" class="banner hidden">Can't reach the returns server. Start it with <b>npm start</b> on the office computer and make sure the phone is on the same Wi-Fi.</div>
+
+  <!-- ===================== LIST VIEW ===================== -->
+  <section id="listView">
+    <div class="card">
+      <h2>Open claims</h2>
+      <p class="hint">Snap the photos on your phone, finish the claim on the computer. Same list, both devices.</p>
+      <div class="row" style="margin-bottom:12px">
+        <input id="search" placeholder="Search order ID, RMA, ASIN, item&hellip;" style="flex:1;min-width:180px">
+        <select id="statusFilter" style="width:auto">
+          <option value="">All statuses</option>
+          <option value="draft">Draft</option>
+          <option value="ready">Ready to file</option>
+          <option value="filed">Filed</option>
+          <option value="reimbursed">Reimbursed</option>
+          <option value="denied">Denied</option>
+        </select>
+      </div>
+      <div id="claimList"></div>
+    </div>
+
+    <div class="card">
+      <h2>This month</h2>
+      <div class="grid" id="stats"></div>
+    </div>
+  </section>
+
+  <!-- ===================== DETAIL VIEW ===================== -->
+  <section id="detailView" class="hidden">
+
+    <div class="card">
+      <h2>1 &middot; Package photos</h2>
+      <p class="hint">Tap a tile to shoot it. Uploads straight to the office computer &mdash; no emailing yourself.</p>
+      <div class="shots" id="shots"></div>
+      <div class="row end" style="margin-top:12px">
+        <button id="zipBtn" class="small">&darr; Download all photos (.zip)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 &middot; Order details</h2>
+      <p class="hint">Order ID and RMA are on the return slip inside the box.</p>
+      <div class="grid">
+        <label class="field">Order ID<input data-f="orderId" placeholder="114-8997835-2374668" inputmode="numeric"></label>
+        <label class="field">RMA / Return ID<input data-f="rmaId" placeholder="DTyg5Sl3RRMA"></label>
+        <label class="field">ASIN<input data-f="asin" placeholder="B079YVC2N1"></label>
+        <label class="field">Quantity<input data-f="quantity" type="number" min="1" value="1"></label>
+        <label class="field">Item title<input data-f="itemTitle" placeholder="Diplomat Beach Towels 30x60 2-Pack"></label>
+        <label class="field">Order date<input data-f="orderDate" type="date"></label>
+        <label class="field">Return label cost $<input data-f="labelCost" placeholder="8.42" inputmode="decimal"></label>
+        <label class="field">Order value $<input data-f="orderValue" placeholder="24.99" inputmode="decimal"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3 &middot; Why they returned it</h2>
+      <p class="hint">Seller Central &rarr; Manage seller fulfilled returns &rarr; paste the order ID &rarr; read the reason the buyer picked.</p>
+      <div class="grid">
+        <label class="field">Buyer's return reason<select data-f="buyerReason" id="buyerReason"></select></label>
+        <label class="field">What you found in the box<select data-f="inspection" id="inspection"></select></label>
+      </div>
+      <div style="margin-top:12px">
+        <label class="field">Buyer's comment (copy it word for word if they left one)
+          <textarea data-f="buyerComment" placeholder="&quot;towel was thinner than i thought&quot;" style="min-height:70px"></textarea>
+        </label>
+      </div>
+      <div style="margin-top:12px">
+        <label class="field">Your own notes on the condition (optional)
+          <textarea data-f="inspectionNotes" placeholder="Tags still attached, original fold, no stains." style="min-height:70px"></textarea>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4 &middot; File the claim</h2>
+      <p class="hint">Seller Central &rarr; Safe-T claims &rarr; File a SAFE-T Claim &rarr; Order ID &rarr; Check Eligibility.</p>
+      <div class="pick">
+        <div class="label">Pick this in the SAFE-T dropdown</div>
+        <div class="value" id="safetPick">&mdash;</div>
+      </div>
+      <ol class="steps">
+        <li>Enter <b>Order ID</b>, hit <b>Check Eligibility</b>, then <b>Next</b>.</li>
+        <li>Tick the item, choose the reason above, hit <b>Next</b>.</li>
+        <li>Upload the photos (max 2 files &mdash; use the box shot and the item shot).</li>
+        <li>Paste the statement below into the comment box and submit.</li>
+      </ol>
+      <div class="row" style="margin:14px 0 10px">
+        <button id="copyStatement" class="primary small">Copy statement</button>
+        <button id="regen" class="small ghost">Rebuild from reasons</button>
+        <span class="saved" id="savedFlag"></span>
+      </div>
+      <textarea data-f="narrative" id="narrative" style="min-height:300px"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>5 &middot; Track it</h2>
+      <div class="grid">
+        <label class="field">Status<select data-f="status" id="status">
+          <option value="draft">Draft &mdash; still working it</option>
+          <option value="ready">Ready to file</option>
+          <option value="filed">Filed on Amazon</option>
+          <option value="reimbursed">Reimbursed</option>
+          <option value="denied">Denied</option>
+        </select></label>
+        <label class="field">Date filed<input data-f="filedAt" type="date"></label>
+        <label class="field">Amount reimbursed $<input data-f="outcome" placeholder="8.42" inputmode="decimal"></label>
+        <label class="field">Return tracking ID<input data-f="trackingId" placeholder="1Z..."></label>
+      </div>
+      <div style="margin-top:12px">
+        <label class="field">Notes / what Amazon said back
+          <textarea data-f="outcomeNotes" style="min-height:70px"></textarea>
+        </label>
+      </div>
+      <div class="row end" style="margin-top:14px">
+        <button id="deleteBtn" class="danger small">Delete this claim</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="/narrative.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
