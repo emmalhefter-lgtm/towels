@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
@@ -14,6 +15,8 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = path.join(ROOT, 'data');
 const PHOTO_DIR = path.join(DATA_DIR, 'photos');
 const DB_FILE = path.join(DATA_DIR, 'claims.json');
+const CERT_FILE = path.join(DATA_DIR, 'cert.pem');
+const KEY_FILE = path.join(DATA_DIR, 'key.pem');
 const MAX_UPLOAD = 25 * 1024 * 1024;
 
 const MIME = {
@@ -314,7 +317,7 @@ async function handleStatic(res, pathname) {
 
 /* ------------------------------------------------------------------ server */
 
-const server = http.createServer(async (req, res) => {
+async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
@@ -325,12 +328,41 @@ const server = http.createServer(async (req, res) => {
     if (status >= 500) console.error(err);
     if (!res.headersSent) sendJson(res, status, { error: err.message || 'server error' });
   }
-});
+}
+
+function tlsOptions() {
+  if (!fs.existsSync(CERT_FILE) || !fs.existsSync(KEY_FILE)) return null;
+  try {
+    return { cert: fs.readFileSync(CERT_FILE), key: fs.readFileSync(KEY_FILE) };
+  } catch (err) {
+    console.error('could not read the local certificate:', err.message);
+    return null;
+  }
+}
 
 loadDb();
-server.listen(PORT, '0.0.0.0', () => {
-  console.log('\n  TowelsOutlet returns workbench is up\n');
+
+const tls = tlsOptions();
+const ips = lanAddresses();
+
+http.createServer(handle).listen(PORT, '0.0.0.0', () => {
+  console.log('\n  TowelsOutlet returns desk is up\n');
   console.log(`  On this computer : http://localhost:${PORT}`);
-  for (const ip of lanAddresses()) console.log(`  On your phone    : http://${ip}:${PORT}`);
+  for (const ip of ips) console.log(`  On your phone    : http://${ip}:${PORT}`);
+
+  if (tls) {
+    const securePort = PORT + 1;
+    https.createServer(tls, handle).listen(securePort, '0.0.0.0', () => {
+      console.log('\n  Live barcode scanning (camera) needs these https addresses:');
+      console.log(`  On this computer : https://localhost:${securePort}`);
+      for (const ip of ips) console.log(`  On your phone    : https://${ip}:${securePort}`);
+      console.log('  The browser will warn about the certificate the first time. Tap Advanced,');
+      console.log('  then continue — it is your own certificate, made on this machine.');
+    });
+  } else {
+    console.log('\n  Tip: run "npm run cert" once to switch on live camera scanning.');
+    console.log('  Without it, scanning still works by snapping a photo of the barcode.');
+  }
+
   console.log(`\n  Claims + photos are stored in ${DATA_DIR}\n  Ctrl+C to stop.\n`);
 });

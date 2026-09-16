@@ -62,11 +62,12 @@
 
     <div class="card">
       <h2>2 &middot; Order details</h2>
-      <p class="hint">Order ID and RMA are on the return slip inside the box.</p>
+      <p class="hint">Order ID and RMA are on the return slip inside the box. Point the phone at a barcode instead of typing it.</p>
+      <div class="row" style="margin-bottom:14px"><button id="scanAny" class="primary">▣ Scan a barcode &mdash; fills the right box</button><span class="saved">Tracking, RMA, Order ID and ASIN all auto-detected</span></div>
       <div class="grid">
-        <label class="field">Order ID<input data-f="orderId" placeholder="114-8997835-2374668" inputmode="numeric"></label>
-        <label class="field">RMA / Return ID<input data-f="rmaId" placeholder="DTyg5Sl3RRMA"></label>
-        <label class="field">ASIN<input data-f="asin" placeholder="B079YVC2N1"></label>
+        <label class="field">Order ID<div class="with-io"><input data-f="orderId" placeholder="114-8997835-2374668" inputmode="numeric"><button type="button" class="io-btn scan" data-scan="orderId" title="Scan the barcode">▣</button><button type="button" class="io-btn" data-copy="orderId" title="Copy">⧉</button></div></label>
+        <label class="field">RMA / Return ID<div class="with-io"><input data-f="rmaId" placeholder="DTyg5Sl3RRMA"><button type="button" class="io-btn scan" data-scan="rmaId" title="Scan the barcode">▣</button><button type="button" class="io-btn" data-copy="rmaId" title="Copy">⧉</button></div></label>
+        <label class="field">ASIN<div class="with-io"><input data-f="asin" placeholder="B079YVC2N1"><button type="button" class="io-btn scan" data-scan="asin" title="Scan the barcode">▣</button><button type="button" class="io-btn" data-copy="asin" title="Copy">⧉</button></div></label>
         <label class="field">Quantity<input data-f="quantity" type="number" min="1" value="1"></label>
         <label class="field">Item title<input data-f="itemTitle" placeholder="Diplomat Beach Towels 30x60 2-Pack"></label>
         <label class="field">Order date<input data-f="orderDate" type="date"></label>
@@ -127,7 +128,7 @@
         </select></label>
         <label class="field">Date filed<input data-f="filedAt" type="date"></label>
         <label class="field">Amount reimbursed $<input data-f="outcome" placeholder="8.42" inputmode="decimal"></label>
-        <label class="field">Return tracking ID<input data-f="trackingId" placeholder="1Z..."></label>
+        <label class="field">Return tracking ID<div class="with-io"><input data-f="trackingId" placeholder="1Z9X4A870398271465"><button type="button" class="io-btn scan" data-scan="trackingId" title="Scan the barcode">▣</button><button type="button" class="io-btn" data-copy="trackingId" title="Copy">⧉</button></div></label>
       </div>
       <div style="margin-top:12px">
         <label class="field">Notes / what Amazon said back
@@ -143,6 +144,8 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/vendor/zxing.js"></script>
+<script src="/scan.js"></script>
 <script src="/narrative.js"></script>
 <script src="/app.js"></script>
 </body>

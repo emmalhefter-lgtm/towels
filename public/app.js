@@ -342,6 +342,64 @@ function legacyCopy(text, done) {
   if (ok) done(); else toast('Select the text and copy it manually', true);
 }
 
+
+/* ---------------------------------------------------------------- scanning */
+
+var FIELD_NAMES = {
+  orderId: 'Order ID',
+  rmaId: 'Return / RMA ID',
+  asin: 'ASIN',
+  trackingId: 'Return tracking ID'
+};
+
+/** Drops a scanned code into its field and saves right away. */
+function applyScan(hit, forcedField) {
+  var field = forcedField || hit.field;
+  if (!field) {
+    copyText(hit.value);
+    return toast('Scanned ' + hit.value + ' — copied, drop it where it goes');
+  }
+  var input = document.querySelector('#detailView [data-f="' + field + '"]');
+  if (!input) return;
+  input.value = hit.value;
+  Object.assign(state.current, collectForm());
+  refreshNarrative(false);
+  queueSave(true);
+  toast((FIELD_NAMES[field] || 'Scanned') + ': ' + hit.value);
+}
+
+function bindScanning() {
+  document.querySelectorAll('[data-scan]').forEach(function (btn) {
+    btn.addEventListener('click', function (event) {
+      event.preventDefault();
+      var field = btn.dataset.scan;
+      Scan.open({
+        title: 'Scan the ' + (FIELD_NAMES[field] || 'barcode'),
+        onResult: function (hit) { applyScan(hit, field); }
+      });
+    });
+  });
+
+  var any = $('#scanAny');
+  if (any) {
+    any.addEventListener('click', function () {
+      Scan.open({
+        title: 'Scan any barcode',
+        onResult: function (hit) { applyScan(hit, null); }
+      });
+    });
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function (event) {
+      event.preventDefault();
+      var input = document.querySelector('#detailView [data-f="' + btn.dataset.copy + '"]');
+      if (!input || !input.value.trim()) return toast('Nothing in that box yet', true);
+      copyText(input.value.trim());
+    });
+  });
+}
+
 /* -------------------------------------------------------------- bootstrap */
 
 function populateSelects() {
@@ -445,4 +503,5 @@ function load(silent) {
 
 populateSelects();
 bindEvents();
+bindScanning();
 load(false);
