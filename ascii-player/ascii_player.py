@@ -4,7 +4,6 @@ ascii_player.py - play any video as colour ASCII art in your terminal.
 
     python ascii_player.py flowers.mp4
     python ascii_player.py flowers.mp4 --mode blocks
-    python ascii_player.py flowers.mp4 --width 120 --edges 0.8
     python ascii_player.py 0                          (your webcam)
 
 Keys while it plays
@@ -15,18 +14,14 @@ Keys while it plays
     e            edge lines (- \\ | /): off, low, medium, high
     r            next character set
     + -          more / less saturation
-    [ ]          darker / brighter
-    { }          less / more contrast
+    [ ]  { }     darker / brighter,  less / more contrast
     s            status bar on / off
     l            loop on / off
+    t            24-bit colour <-> 256 colours (if the colours look wrong)
     q  esc       quit
 
-Needs Python 3.8+ and:   pip install opencv-python numpy
-Looks best in a terminal with 24-bit colour: Windows Terminal, iTerm2, kitty,
-WezTerm, Alacritty, GNOME Terminal, the VS Code terminal. Make the font small
-(Ctrl/Cmd + minus) for more detail. Opens anything OpenCV can: mp4, mov, mkv,
-webm, avi, gif, jpg / png, http(s) streams and webcams. Picture only, no sound.
-
+Needs Python 3.8+ with opencv-python and numpy (play.command / play.bat install them).
+Plays mp4, mov, mkv, webm, avi, gif, photos, stream URLs and webcams. Picture only.
 """
 
 from __future__ import annotations
@@ -63,6 +58,7 @@ SYNC_ON, SYNC_OFF = "\x1b[?2026h", "\x1b[?2026l"  # ask the terminal to paint wh
 class Settings:
     mode: str = "ascii"        # "ascii", or "blocks" = ▀ half blocks, two pixels per cell
     color: bool = True         # False = plain characters in the terminal's own colour
+    colors: str = "truecolor"  # or "256" for terminals without 24-bit colour
     ramp: str = "classic"      # key into RAMPS
     width: int = 0             # columns to use; 0 = as big as the terminal allows
     saturation: float = 1.25   # 1.0 = untouched
@@ -240,8 +236,10 @@ class Renderer:
         self.term.write("\x1b[0m\x1b[2J")
 
     def _pack(self, rgb: np.ndarray) -> np.ndarray:
-        """(h, w, 3) float RGB -> (h, w) int32 0xRRGGBB, snapped to steps of s.quant."""
+        """(h, w, 3) float RGB -> (h, w) int32 0xRRGGBB, or 1 << 24 | xterm-256 index."""
         c = np.clip(rgb, 0, 255).astype(np.int32)
+        if self.s.colors == "256":
+            return xterm256(c) | 1 << 24
         q = max(int(self.s.quant), 1)
         if q > 1:
             c = c // q * q
@@ -253,6 +251,8 @@ class Renderer:
         """Escape code for foreground "f" / background "b" colour; -1 = terminal default."""
         if value < 0:
             return "\x1b[39m" if kind == "f" else "\x1b[49m"
+        if value >> 24:  # a 256-colour palette index, see _pack
+            return f"\x1b[{38 if kind == 'f' else 48};5;{value & 255}m"
         r, g, b = value >> 16 & 255, value >> 8 & 255, value & 255
         return f"\x1b[{38 if kind == 'f' else 48};2;{r};{g};{b}m"
 
@@ -344,6 +344,33 @@ class Renderer:
         self.cur_fg = self.cur_bg = None
 
 
+# 256-colour fallback. The macOS Terminal app before macOS 26 (Tahoe) can't show 24-bit
+# colour and scrambles it, so there each colour is snapped to the nearest xterm-256 entry.
+_CUBE = np.array([0, 95, 135, 175, 215, 255], dtype=np.int32)
+_CUBE_STEP = np.searchsorted([47, 115, 155, 195, 235], np.arange(256), side="left")
+
+
+def xterm256(c: np.ndarray) -> np.ndarray:
+    """int RGB (..., 3) -> nearest xterm-256 index: the 6x6x6 cube (16-231) or greys (232-255)."""
+    step = _CUBE_STEP[c]
+    d_cube = ((c - _CUBE[step]) ** 2).sum(-1)
+    grey_i = np.clip((c.sum(-1) // 3 - 3) // 10, 0, 23)    # greys are 8, 18, ... 238
+    d_grey = ((c - (8 + 10 * grey_i)[..., None]) ** 2).sum(-1)
+    cube_i = 16 + 36 * step[..., 0] + 6 * step[..., 1] + step[..., 2]
+    return np.where(d_grey < d_cube, 232 + grey_i, cube_i).astype(np.int32)
+
+
+def detect_colors() -> str:
+    """"truecolor" for terminals that show 24-bit colour, "256" for those that don't."""
+    if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
+        return "truecolor"
+    if os.environ.get("TERM_PROGRAM") == "Apple_Terminal":
+        import platform
+        major = int((platform.mac_ver()[0] or "0").split(".")[0] or 0)
+        return "truecolor" if major >= 16 else "256"  # Tahoe reports 26, or 16 to older builds
+    return "truecolor"
+
+
 def clock(seconds: float) -> str:
     seconds = max(int(seconds), 0)
     h, rest = divmod(seconds, 3600)
@@ -425,9 +452,9 @@ class Player:
         where = "live" if src.live else f"{clock(src.pos / src.fps)} / {clock(src.duration)}"
         text = (f" {'❚❚' if self.paused else '▶'} {where}  │  {s.mode}"
                 f"{'' if s.mode == 'blocks' and s.color else ' · ' + s.ramp}  │  "
-                f"{'colour' if s.color else 'mono'}  │  edges {s.edges:.1f}  │  sat {s.saturation:.2f}  │  "
+                f"{('colour' if s.colors == 'truecolor' else '256 colours') if s.color else 'mono'}  │  edges {s.edges:.1f}  │  sat {s.saturation:.2f}  │  "
                 f"{self.shown_fps:4.1f} fps  │  {self.r.cols}×{self.r.rows}  │  "
-                f"space ←→ m c e r +- [] {{}} s l q")
+                f"space ←→ m c e r +- [] {{}} s l t q")
         if text != self._status_text:
             self.r.status_bar(text)
             self._status_text = text
@@ -481,6 +508,8 @@ class Player:
                 r.layout()
             elif k == "l":
                 s.loop = not s.loop
+            elif k == "t":
+                s.colors = "256" if s.colors == "truecolor" else "truecolor"
             else:
                 continue
             self._status_text = None
@@ -494,7 +523,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         prog="ascii_player.py",
         description="Play a video as colour ASCII art in the terminal.",
         epilog="Keys: space pause, ←/→ seek, m mode, c colour, e edges, r characters, "
-               "+/- saturation, [/] brightness, {/} contrast, s status bar, l loop, q quit.")
+               "+/- saturation, [/] brightness, {/} contrast, s status bar, l loop, "
+               "t 24-bit/256 colours, q quit.")
     p.add_argument("source", help="video file, image, stream URL, or a webcam number such as 0")
     p.add_argument("-m", "--mode", choices=("ascii", "blocks"), default=d.mode,
                    help="ascii characters, or ▀ blocks with two pixels per cell (default: ascii)")
@@ -503,6 +533,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("-r", "--ramp", choices=tuple(RAMPS), default=d.ramp,
                    help="character set, dark to light (default: classic)")
     p.add_argument("--mono", action="store_true", help="no colour, just characters")
+    p.add_argument("--colors", choices=("auto", "truecolor", "256"), default="auto",
+                   help="colour depth; auto picks 256 in the old macOS Terminal (default: auto)")
     p.add_argument("-e", "--edges", type=float, default=d.edges,
                    help="0 to 1: how readily outlines become - \\ | / (default: 0.5)")
     p.add_argument("--saturation", type=float, default=d.saturation, help="default: 1.25")
@@ -525,6 +557,7 @@ def main(argv: list[str] | None = None) -> None:
     a = parse_args(argv)
     settings = Settings(
         mode=a.mode, color=not a.mono, ramp=a.ramp, width=max(a.width, 0),
+        colors=detect_colors() if a.colors == "auto" else a.colors,
         saturation=a.saturation, brightness=a.brightness, contrast=a.contrast, gamma=a.gamma,
         edges=min(max(a.edges, 0.0), 1.0), bg_tint=min(max(a.bg_tint, 0.0), 1.0),
         quant=min(max(a.quant, 1), 64), cell_aspect=a.aspect if a.aspect > 0 else 2.0,

@@ -9,12 +9,37 @@ and they sit on the same line numbers (259–337) in `ascii_player.py`.
 
 ## Run it
 
-**Windows:** double-click `play.bat`, then drag a video into the window and press
-Enter. You can also drop a video straight onto `play.bat`. The first run installs
-OpenCV and numpy for you. If Python isn't installed, the window tells you where
-to get it.
+### Mac
 
-**Mac / Linux:**
+Open **Terminal** (press Cmd + Space, type `Terminal`, press Enter), paste this
+line and press Enter:
+
+```
+cd /tmp && curl -sL -o ascii-player.zip https://github.com/emmalhefter-lgtm/towels/archive/refs/heads/claude/peaceful-cerf-x3g5h4.zip && unzip -qo ascii-player.zip && cp -R towels-claude-peaceful-cerf-x3g5h4/ascii-player ~/ && cd ~/ascii-player && bash play.command
+```
+
+That puts an `ascii-player` folder in your home folder and starts it. The first
+run spends a minute or two setting up OpenCV and numpy. It keeps them inside the
+folder, so nothing else on the Mac changes. Then drag a video from Finder into the
+Terminal window and press Enter.
+
+From then on, open the `ascii-player` folder in your home folder (Finder → Go →
+Home) and double-click **`play.command`**.
+
+- If a box pops up asking to install the **command line developer tools**, click
+  **Install**, wait for it, then paste the line again. That's Apple's Python.
+- If double-clicking `play.command` ever doesn't work, run it from Terminal
+  instead: `bash ~/ascii-player/play.command`
+- To try your webcam, type `0` instead of dragging a video in. macOS will ask to
+  let Terminal use the camera.
+
+### Windows
+
+Double-click `play.bat`, then drag a video into the window and press Enter. You
+can also drop a video straight onto `play.bat`. The first run installs OpenCV and
+numpy for you. If Python isn't installed, the window tells you where to get it.
+
+### By hand (any computer)
 
 ```
 pip install -r requirements.txt
@@ -26,13 +51,17 @@ URL, or `0` for the webcam. It plays the picture only, with no sound.
 
 ## Make it look like the video
 
-- **Use a terminal that does 24-bit colour.** That's Windows Terminal (the default
-  on Windows 11), iTerm2, kitty, WezTerm, Alacritty, GNOME Terminal or the VS Code
-  terminal. The old blue PowerShell window works, but it's slow.
-- **Shrink the font** (Ctrl + minus, or Cmd + minus) before you start. Smaller
-  characters means more of them, so more detail. The player refits itself when
-  the window changes size.
+- **Shrink the font** (Cmd + minus on a Mac, Ctrl + minus on Windows) before you
+  start. Smaller characters means more of them, so more detail. The player refits
+  itself when you resize the window.
 - A **tall, narrow window** with a portrait (phone) video gives the TikTok layout.
+- **Colours on a Mac:** the built-in Terminal app on macOS before Tahoe (26) can't
+  show full 24-bit colour. The player spots that and switches to 256 colours, which
+  still looks good, just a little more banded. For the exact look, use
+  [iTerm2](https://iterm2.com) (free), or update to macOS Tahoe. If the colours
+  ever look scrambled or flat, press **`t`** to switch between 24-bit and 256.
+- On Windows, use Windows Terminal (the default on Windows 11). The old blue
+  PowerShell window works, but it's slow.
 
 ## Keys
 
@@ -49,6 +78,7 @@ URL, or `0` for the webcam. It plays the picture only, with no sound.
 | `{` `}` | less / more contrast |
 | `s` | status bar on / off |
 | `l` | loop on / off |
+| `t` | 24-bit colour ↔ 256 colours (press it if the colours look wrong) |
 | `q` or `Esc` | quit |
 
 ## Options
@@ -61,6 +91,8 @@ python ascii_player.py VIDEO [options]
   -r, --ramp NAME           classic, simple, dense, shade, binary
   -e, --edges 0..1          how readily outlines turn into - \ | /   (0.5)
       --mono                no colour
+      --colors auto|truecolor|256
+                            colour depth (auto picks 256 in the old Mac Terminal)
       --saturation X        1.25
       --brightness X        -1 to 1
       --contrast X          1.0
