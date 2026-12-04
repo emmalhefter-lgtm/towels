@@ -20,12 +20,16 @@ cd /tmp && curl -sL -o ascii-player.zip https://github.com/emmalhefter-lgtm/towe
 
 That puts an `ascii-player` folder in your home folder and starts it. The first
 run spends a minute or two setting up OpenCV and numpy. It keeps them inside the
-folder, so nothing else on the Mac changes. Then drag a video from Finder into the
-Terminal window and press Enter.
+folder, so nothing else on the Mac changes. Then, when it asks for a video:
+
+- **press Enter** to watch the flower demo, or
+- **drag a video file from Finder onto the Terminal window**, let go (its location
+  appears), and press Enter.
 
 From then on, open the `ascii-player` folder in your home folder (Finder → Go →
 Home) and double-click **`play.command`**.
 
+- If Terminal shows `quote>` and won't run anything, press **Ctrl + C**.
 - If a box pops up asking to install the **command line developer tools**, click
   **Install**, wait for it, then paste the line again. That's Apple's Python.
 - If double-clicking `play.command` ever doesn't work, run it from Terminal

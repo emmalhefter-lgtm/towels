@@ -3,8 +3,8 @@
 ascii_player.py - play any video as colour ASCII art in your terminal.
 
     python ascii_player.py flowers.mp4
-    python ascii_player.py flowers.mp4 --mode blocks
     python ascii_player.py 0                          (your webcam)
+    python ascii_player.py                            (the flower demo)
 
 Keys while it plays
     space        pause / play
@@ -151,7 +151,7 @@ class Source:
         self.live = path.isdigit()
         self.cap = cv2.VideoCapture(int(path) if self.live else path)
         if not self.cap.isOpened():
-            raise SystemExit(f"Can't open {path!r} - is the path right?")
+            raise SystemExit(f"Can't play {path!r}: " + ("OpenCV can't read it as a video." if os.path.exists(path) else "there's no such file."))
         fps = self.cap.get(cv2.CAP_PROP_FPS)
         self.fps = fps if 1.0 <= fps <= 240.0 else 30.0
         self.frames = max(int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)), 0)
@@ -517,6 +517,9 @@ class Player:
         return True
 
 
+DEMO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo", "flowers.mp4")
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     d = Settings()
     p = argparse.ArgumentParser(
@@ -525,7 +528,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         epilog="Keys: space pause, ←/→ seek, m mode, c colour, e edges, r characters, "
                "+/- saturation, [/] brightness, {/} contrast, s status bar, l loop, "
                "t 24-bit/256 colours, q quit.")
-    p.add_argument("source", help="video file, image, stream URL, or a webcam number such as 0")
+    p.add_argument("source", nargs="?", default=DEMO,
+                   help="video file, image, stream URL, or a webcam number such as 0 "
+                        "(default: the flower demo)")
     p.add_argument("-m", "--mode", choices=("ascii", "blocks"), default=d.mode,
                    help="ascii characters, or ▀ blocks with two pixels per cell (default: ascii)")
     p.add_argument("-w", "--width", type=int, default=d.width,

@@ -25,11 +25,12 @@ rem ---- which video? ---------------------------------------------------------
 set "VIDEO=%~1"
 if defined VIDEO goto play
 echo.
-echo   Drag a video file into this window and press Enter.
+echo   Press Enter to watch the flower demo.
+echo   Or drag a video file into this window and press Enter.
 echo   Or type 0 and press Enter to use your webcam.
 echo.
 set /p "VIDEO=  Video: "
-if not defined VIDEO goto end
+if not defined VIDEO set "VIDEO=demo\flowers.mp4"
 set "VIDEO=%VIDEO:"=%"
 
 :play

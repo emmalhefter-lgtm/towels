@@ -42,19 +42,49 @@ if ! .venv/bin/python -c 'import cv2, numpy' >/dev/null 2>&1; then
 fi
 
 # ---- which video? ----------------------------------------------------------
-VIDEO="$1"
-if [ -z "$VIDEO" ]; then
-  echo
-  echo "  Drag a video file into this window and press Enter."
-  echo "  (Or type 0 and press Enter to use the webcam.)"
-  echo
-  # no -r on purpose: it turns Finder's "My\ Video.mov" back into "My Video.mov"
-  read -p "  Video: " VIDEO
-fi
-VIDEO="${VIDEO%\"}"; VIDEO="${VIDEO#\"}"      # strip quotes some terminals add
-VIDEO="${VIDEO%\'}"; VIDEO="${VIDEO#\'}"
-VIDEO="${VIDEO/#\~/$HOME}"                    # ~/Movies/clip.mov
-[ -z "$VIDEO" ] && exit 0
+play() {
+  .venv/bin/python ascii_player.py "$@"
+}
 
-shift
-.venv/bin/python ascii_player.py "$VIDEO" "$@" || close_prompt
+if [ -n "$1" ]; then          # bash play.command clip.mov [options]
+  play "$@" || close_prompt
+  exit
+fi
+
+while true; do
+  # Forget anything typed while setup ran (an extra Enter after pasting would
+  # otherwise answer the question below before it is even asked).
+  [ -t 0 ] && .venv/bin/python -c 'import sys, termios; termios.tcflush(0, termios.TCIFLUSH)' 2>/dev/null
+  echo
+  echo "  Press Enter to watch the flower demo."
+  echo
+  echo "  Or play your own video: find it in Finder, drag it onto this window,"
+  echo "  let go, then press Enter.  (Type 0 for the webcam.  Ctrl+C to quit.)"
+  echo
+  VIDEO=""
+  # no -r on purpose: it turns Finder's "My\ Video.mov" back into "My Video.mov"
+  read -p "  Video: " VIDEO || { echo; exit 0; }
+  VIDEO="${VIDEO%\"}"; VIDEO="${VIDEO#\"}"    # strip quotes some terminals add
+  VIDEO="${VIDEO%\'}"; VIDEO="${VIDEO#\'}"
+  VIDEO="${VIDEO/#\~/$HOME}"                  # ~/Movies/clip.mov
+  [ -z "$VIDEO" ] && VIDEO="demo/flowers.mp4"
+
+  if [ "$VIDEO" != "0" ] && [[ "$VIDEO" != *://* ]] && [ ! -f "$VIDEO" ]; then
+    echo
+    echo "  There's no file called \"$VIDEO\"."
+    echo "  Drag the video itself onto this window rather than typing its name."
+    continue
+  fi
+  case "$VIDEO" in
+    *.command|*.bat|*.py|*.txt|*.md|*.zip)
+      echo
+      echo "  \"$(basename "$VIDEO")\" isn't a video. Try an .mp4, .mov, .m4v, .gif ..."
+      continue ;;
+  esac
+
+  if play "$VIDEO"; then
+    exit 0
+  fi
+  echo
+  echo "  That file didn't play. Try a different video (.mp4, .mov, .m4v, .gif ...)."
+done
